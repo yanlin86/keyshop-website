@@ -207,7 +207,12 @@ async function loadAdminUsers(page) {
       return '<details class="admin-depositor"><summary><span><b>ID ' + esc(user.uid) + '</b><small>' + (user.username ? "@" + esc(user.username) + " · " : "") + "Wallet " + fmtKyat(Number(user.walletKyat || 0)) + '</small></span><span class="admin-deposit-total">' + fmtKyat(Number(user.totalDepositedKyat || 0)) + '<small>' + keys.length + ' paid key</small></span></summary>' + keyHtml +
         '<div style="margin-top:10px"><textarea id="adminMsgText-' + esc(user.uid) + '" rows="2" maxlength="4096" placeholder="ဒီ user ကို ပို့မယ့် စာ…"></textarea>' +
         '<div class="btnrow" style="margin-top:6px"><button class="btn secondary" type="button" onclick="sendAdminMessage(\'' + esc(user.uid) + '\', this)">✉️ စာပို့မယ်</button></div>' +
-        '<div class="muted small" id="adminMsgResult-' + esc(user.uid) + '"></div></div></details>';
+        '<div class="muted small" id="adminMsgResult-' + esc(user.uid) + '"></div></div>' +
+        '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><div class="muted small">🛠 Wallet ပြင်ဆင်မှု — မှားသွင်းမိတဲ့ ငွေကို ပြင်ရန် (100 ကျပ် အစိတ်)</div>' +
+        '<div class="btnrow" style="margin-top:6px"><input id="adminAdjAmount-' + esc(user.uid) + '" type="number" step="100" placeholder="ကျပ် (+/-)၊ ဥပမာ -90000" style="flex:1;min-width:0">' +
+        '<input id="adminAdjNote-' + esc(user.uid) + '" type="text" maxlength="200" placeholder="မှတ်ချက်" style="flex:1;min-width:0"></div>' +
+        '<div class="btnrow" style="margin-top:6px"><button class="btn secondary" type="button" onclick="sendAdminAdjust(\'' + esc(user.uid) + '\', this)">🛠 ပြင်ဆင်မယ်</button></div>' +
+        '<div class="muted small" id="adminAdjResult-' + esc(user.uid) + '"></div></div></details>';
     }).join("") : '<p class="muted">Bot user မရှိသေးပါ။</p>';
     var pageCount = Math.max(1, Math.ceil(Number(data.totalUsers || 0) / Number(data.pageSize || 20)));
     var controls = document.getElementById("adminUserControls");
@@ -241,6 +246,36 @@ async function sendAdminMessage(uid, btn) {
     result.innerHTML = '<span class="ok">ပို့ပြီးပါပြီ။</span>';
   } catch (e) {
     result.innerHTML = '<span class="err">' + esc(e.message || "ပို့မရပါ") + "</span>";
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function sendAdminAdjust(uid, btn) {
+  var amountBox = document.getElementById("adminAdjAmount-" + uid);
+  var noteBox = document.getElementById("adminAdjNote-" + uid);
+  var result = document.getElementById("adminAdjResult-" + uid);
+  if (!amountBox || !session || !session.token) return;
+  var deltaKyat = Number(amountBox.value);
+  if (!Number.isSafeInteger(deltaKyat) || deltaKyat === 0 || deltaKyat % 100 !== 0) { result.innerHTML = '<span class="err">ကျပ် ပမာဏ မှန်အောင်ရိုက်ပါ (100 အစိတ်, 0 မရပါ)။</span>'; return; }
+  var note = (noteBox.value || "").trim();
+  if (!confirm("ID " + uid + " ရဲ့ wallet ကို " + (deltaKyat > 0 ? "+" : "") + deltaKyat.toLocaleString("en-US") + " ကျပ် ပြင်မှာလား?" + (note ? "\nမှတ်ချက်: " + note : ""))) return;
+  btn.disabled = true;
+  result.textContent = "ပြင်နေတယ်…";
+  try {
+    var res = await fetch(API + "/api/admin/adjust", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.token },
+      body: JSON.stringify({ uid: uid, deltaKyat: deltaKyat, note: note })
+    });
+    var data = await res.json();
+    if (res.status === 401) { logout(); showLogin(); return; }
+    if (!res.ok || !data.ok) throw new Error(data.error === "user not found" ? "User မတွေ့ပါ။" : data.error === "insufficient balance" ? "လက်ကျန်ထက် ပိုနှုတ်လို့ မရပါ။ လက်ကျန် " + fmtKyat(Number(data.balanceKyat || 0)) : (data.error || "ပြင်မရပါ"));
+    amountBox.value = "";
+    noteBox.value = "";
+    result.innerHTML = '<span class="ok">ပြင်ပြီးပါပြီ — လက်ကျန် ' + fmtKyat(Number(data.balanceKyat || 0)) + ' (စုစုပေါင်း ငွေသွင်း ' + fmtKyat(Number(data.totalDepositedKyat || 0)) + ')။</span>';
+    setTimeout(function () { loadAdminUsers(adminUserPage); }, 1500);
+  } catch (e) {
+    result.innerHTML = '<span class="err">' + esc(e.message || "ပြင်မရပါ") + "</span>";
   } finally {
     btn.disabled = false;
   }
