@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KeyShop — VPN Key ဆိုင်</title>
 <meta name="description" content="KeyShop — Outline VPN key တွေ အခမဲ့ trial ယူပါ၊ plan တွေဝယ်ပါ။ Telegram bot နဲ့ login ဝင်ပြီး account ကို ဒီ site မှာပဲ ကြည့်လို့ရပါတယ်။">
-<link rel="stylesheet" href="style.css?v=20261029-menu-drawer-fix-2">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
@@ -27,7 +27,17 @@
     <a href="mykey/">🔑 My Key</a>
     <a href="create_vpn_key/">✨ Create Key</a>
     <a href="account/">👤 Account</a>
+    <a href="key-check/">🔍 Key Check</a>
   </nav>
+
+  <div class="card hero">
+    <h2>KSH <span>Vpn Key</span></h2>
+    <p>Free trial 5 GB ယူပါ</p>
+    <div class="btnrow" style="justify-content:center">
+      <button class="btn" onclick="gotoTrial()">Free trial ယူမယ်</button>
+      <button class="btn secondary" onclick="goCreate()">key ဝယ်မယ်</button>
+    </div>
+  </div>
 
   <div class="card" id="loginCard" style="display:none">
     <h2>🌐 Telegram Bot နဲ့ Login ဝင်မယ်</h2>
@@ -44,7 +54,7 @@
   </div>
 
   <div class="card" id="trialCard">
-    <h2>Free trial 5GB ယူပါ</h2>
+    <h2>Free Trial ယူပါ</h2>
     <div id="trialServerWrap" style="display:none">
       <label for="trialServer">Server ရွေးပါ</label>
       <select id="trialServer"></select>
@@ -87,6 +97,7 @@
 <script>var PAGE_PREFIX = "";</script>
 <script src="app.js"></script>
 <script>
+function gotoTrial() { document.getElementById("trialCard").scrollIntoView({ behavior: "smooth", block: "start" }); }
 async function loadPlans() {
   var box = document.getElementById("plans");
   var errBox = document.getElementById("plansErr");

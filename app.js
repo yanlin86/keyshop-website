@@ -171,13 +171,15 @@ function copyText(btn, text) {
   if (path.indexOf("/mykey") !== -1) page = "mykey";
   else if (path.indexOf("/create_vpn_key") !== -1) page = "create";
   else if (path.indexOf("/account") !== -1) page = "account";
+  else if (path.indexOf("/key-check") !== -1) page = "keycheck";
   document.body.setAttribute("data-page", page);
   var P = (typeof PAGE_PREFIX !== "undefined") ? PAGE_PREFIX : "";
   var items = [
     { key: "home", href: P || "./", icon: "🏠", text: "Home" },
     { key: "mykey", href: P + "mykey/", icon: "🔑", text: "My Key" },
     { key: "create", href: P + "create_vpn_key/", icon: "✨", text: "Create Key" },
-    { key: "account", href: P + "account/", icon: "👤", text: "Account" }
+    { key: "account", href: P + "account/", icon: "👤", text: "Account" },
+    { key: "keycheck", href: P + "key-check/", icon: "🔍", text: "Key Check" }
   ];
   var nav = document.createElement("nav");
   nav.id = "bottomNav";

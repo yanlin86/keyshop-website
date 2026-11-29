@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Key Check — KeyShop</title>
+<meta name="description" content="KeyShop: Outline key ရဲ့ သုံးထားတာ + လက်ကျန် စစ်မယ်။">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>KSH <span>Key Shop</span></h1>
+    </div>
+    <div id="loginArea">
+      <div id="loginBtnWrap">
+        <button class="btn secondary" onclick="showLogin()">Telegram Bot နဲ့ Login ဝင်မယ်</button>
+      </div>
+      <div id="userChip" style="display:none" onclick="togglePanel()"></div>
+      <div id="panel"></div>
+    </div>
+  </header>
+
+  <nav>
+    <a href="../">🏠 Home</a>
+    <a href="../mykey/">🔑 My Key</a>
+    <a href="../create_vpn_key/">✨ Create Key</a>
+    <a href="../account/">👤 Account</a>
+    <a href="./" class="active">🔍 Key Check</a>
+  </nav>
+
+  <div class="card" id="loginCard" style="display:none">
+    <h2>🌐 Telegram Bot နဲ့ Login ဝင်မယ်</h2>
+    <p>Password မလိုပါ — bot က code ပေးမယ်၊ အဲ့ code ကို ဒီမှာ ရိုက်ထည့်ရုံပဲ။</p>
+    <p>၁ · Telegram မှာ <a href="https://t.me/KeyShopMmBot" target="_blank" rel="noopener" style="color:var(--green)">@KeyShopMmBot</a> ကို ဖွင့်ပါ။<br>
+       ၂ · Bot ထဲမှာ <code>/link</code> ပို့ပါ — 6-digit code တစ်ခု ရမယ်။<br>
+       ၃ · အဲ့ code ကို အောက်မှာ ရိုက်ထည့်ပြီး ချိတ်ဆက်မယ် ကို နှိပ်ပါ။ Code က ၁၀ မိနစ်ပဲ သက်တမ်းရှိတယ်။</p>
+    <input type="text" id="codeInput" inputmode="numeric" maxlength="6" placeholder="______" autocomplete="one-time-code">
+    <div class="btnrow">
+      <button class="btn" id="linkBtn" onclick="submitCode()">ချိတ်ဆက်မယ်</button>
+      <a class="btn secondary" href="https://t.me/KeyShopMmBot" target="_blank" rel="noopener">Bot ဖွင့်မယ်</a>
+    </div>
+    <div id="loginMsg" class="muted" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>🔍 Key Check — Outline key စစ်မယ်</h2>
+    <p>Yan ဆီက ဝယ်ထားတဲ့ Outline key (<code>ss://...</code>) ကို paste လုပ်ပါ — သုံးထားတာ နဲ့ လက်ကျန် ပေါ်လာမယ်။ Login မလိုဘူး၊ key ကို ဘယ်မှာမှ မသိမ်းဘူး။</p>
+    <label>Outline key (ss://...)</label>
+    <textarea id="keyInput" rows="3" placeholder="ss://..."></textarea>
+    <div class="btnrow">
+      <button class="btn" id="checkBtn" onclick="checkKey()">စစ်မယ်</button>
+      <button class="btn secondary" onclick="clearCheck()">ရှင်းမယ်</button>
+    </div>
+    <div id="checkMsg" class="muted" style="margin-top:10px"></div>
+    <div id="checkResult"></div>
+  </div>
+
+  <footer>
+    KeyShop · Telegram bot <a href="https://t.me/KeyShopMmBot" target="_blank" rel="noopener">@KeyShopMmBot</a>
+  </footer>
+</div>
+
+<script>var PAGE_PREFIX = "../";</script>
+<script src="../app.js"></script>
+<script>
+function fmtGB(bytes) {
+  var gb = Math.max(0, Number(bytes) || 0) / 1024 / 1024 / 1024;
+  return (gb >= 100 ? gb.toFixed(0) : gb.toFixed(1)) + " GB";
+}
+function clearCheck() {
+  document.getElementById("keyInput").value = "";
+  document.getElementById("checkMsg").textContent = "";
+  document.getElementById("checkResult").innerHTML = "";
+  document.getElementById("keyInput").focus();
+}
+async function checkKey() {
+  var input = document.getElementById("keyInput");
+  var msg = document.getElementById("checkMsg");
+  var out = document.getElementById("checkResult");
+  var btn = document.getElementById("checkBtn");
+  var accessUrl = (input.value || "").trim();
+  out.innerHTML = "";
+  if (!accessUrl) { msg.innerHTML = '<span class="err">Key ကို အရင် paste လုပ်ပါ။</span>'; return; }
+  btn.disabled = true; msg.textContent = "စစ်နေတယ်…";
+  try {
+    var res = await fetch(API + "/api/key-usage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessUrl: accessUrl })
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.ok) {
+      if (res.status === 404) msg.innerHTML = '<span class="err">ဒီ key ကို Yan ရဲ့ server တွေမှာ ရှာမတွေ့ဘူး — Yan ဆီက ဝယ်ထားတဲ့ key မှပဲ စစ်လို့ရတယ်။</span>';
+      else if (res.status === 429) msg.innerHTML = '<span class="err">ခနခန စစ်နေတယ် — ၁ မိနစ်နေမှ ပြန်စစ်ပါ။</span>';
+      else if (res.status === 400) msg.innerHTML = '<span class="err">Key ပုံစံ မမှန်ဘူး — ss:// နဲ့ စတဲ့ Outline key အပြည့်အစုံ paste လုပ်ပါ။</span>';
+      else msg.innerHTML = '<span class="err">စစ်မရပါ — ပြန်နှိပ်ကြည့်ပါ။</span>';
+      return;
+    }
+    msg.textContent = "";
+    var used = Number(data.usedBytes || 0);
+    var limit = Number(data.limitBytes || 0);
+    var html = '<div class="keyitem"><b>' + esc(data.serverName || "Outline") + "</b>";
+    if (limit > 0) {
+      var pct = Math.min(100, used / limit * 100);
+      var barCls = pct >= 100 ? "usagefill full" : (pct >= 80 ? "usagefill warn" : "usagefill");
+      html += '<div class="usagebar"><div class="' + barCls + '" style="width:' + pct.toFixed(1) + '%"></div></div>' +
+        "<div>သုံးပြီး <b>" + fmtGB(used) + "</b> · လက်ကျန် <b class=\"ok\">" + fmtGB(Math.max(0, limit - used)) + "</b> / စုစုပေါင်း " + fmtGB(limit) + "</div>";
+    } else {
+      html += "<div>သုံးပြီး <b>" + fmtGB(used) + "</b> · Unlimited (limit မရှိပါ)</div>";
+    }
+    html += '<div class="muted small" style="margin-top:6px">သုံးထားတာက key စထုတ်ကတည်းက စုစုပေါင်းပါ · အခု စစ်ထားတဲ့ အချိန်အတိုင်းပါ</div></div>';
+    out.innerHTML = html;
+  } catch (e) {
+    msg.innerHTML = '<span class="err">ချိတ်ဆက်မရပါ — အင်တာနက်စစ်ပြီး ပြန်နှိပ်ပါ။</span>';
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
