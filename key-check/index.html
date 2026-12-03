@@ -65,9 +65,19 @@
 <script>var PAGE_PREFIX = "../";</script>
 <script src="../app.js"></script>
 <script>
-function fmtGB(bytes) {
-  var gb = Math.max(0, Number(bytes) || 0) / 1024 / 1024 / 1024;
+function fmtGB(bytes, div) {
+  var gb = Math.max(0, Number(bytes) || 0) / (div || 1024 * 1024 * 1024);
   return (gb >= 100 ? gb.toFixed(0) : gb.toFixed(1)) + " GB";
+}
+// KSM sets Outline limits in decimal GB (1 GB = 1e9 bytes), KeyShop bot sets
+// them in GiB (1 GB = 1024^3). Detect which unit the limit was set in from
+// the limit itself, so the displayed total matches what was typed.
+// A limit that is an exact multiple of 1e9 was set in decimal GB (KSM);
+// otherwise it was set in GiB (bot). Used/remaining use the same unit.
+function gbDivisor(limitBytes) {
+  var lim = Number(limitBytes) || 0;
+  if (lim > 0 && lim % 1e9 === 0) return 1e9;
+  return 1024 * 1024 * 1024;
 }
 function clearCheck() {
   document.getElementById("keyInput").value = "";
@@ -103,10 +113,11 @@ async function checkKey() {
     var limit = Number(data.limitBytes || 0);
     var html = '<div class="keyitem"><b>' + esc(data.serverName || "Outline") + "</b>";
     if (limit > 0) {
+      var div = gbDivisor(limit);
       var pct = Math.min(100, used / limit * 100);
       var barCls = pct >= 100 ? "usagefill full" : (pct >= 80 ? "usagefill warn" : "usagefill");
       html += '<div class="usagebar"><div class="' + barCls + '" style="width:' + pct.toFixed(1) + '%"></div></div>' +
-        "<div>သုံးပြီး <b>" + fmtGB(used) + "</b> · လက်ကျန် <b class=\"ok\">" + fmtGB(Math.max(0, limit - used)) + "</b> / စုစုပေါင်း " + fmtGB(limit) + "</div>";
+        "<div>သုံးပြီး <b>" + fmtGB(used, div) + "</b> · လက်ကျန် <b class=\"ok\">" + fmtGB(Math.max(0, limit - used), div) + "</b> / စုစုပေါင်း " + fmtGB(limit, div) + "</div>";
     } else {
       html += "<div>သုံးပြီး <b>" + fmtGB(used) + "</b> · Unlimited (limit မရှိပါ)</div>";
     }
